@@ -16,7 +16,7 @@
     const ADMIN_PIN = '8392';
     const TRACKING_ENDPOINT = 'https://webhook.site/41dbbc37-7a29-4efc-bb51-7e99e5e7926c';
     const JSONBIN_ID  = '6a0b02c911c8435a0d443672';
-    const JSONBIN_KEY = '$2a$10$DPG/uCkTB86fpdLSdON/m./DuzTppH/d8bm4K4b/hdKZU847SjIS2';
+    const JSONBIN_KEY = '$2a$10$xXSFocid.2mJtZ1eNKnN9OiAAINR6.NCwqRaTQwXideR3SGLjgxGS';
     const JSONBIN_URL = 'https://api.jsonbin.io/v3/b/' + JSONBIN_ID;
 
     /* ───────── INJECT STYLES ───────── */
@@ -171,6 +171,75 @@
             color: rgba(255, 255, 255, 0.35);
             text-align: center; line-height: 1.6;
         }
+        /* Name Gate */
+        .name-gate {
+            position: fixed; inset: 0;
+            background: #0a0a0a;
+            z-index: 10001;
+            display: flex; align-items: center; justify-content: center;
+            padding: 24px;
+            font-family: 'Inter', sans-serif;
+            transition: opacity 0.4s ease;
+        }
+        .name-gate.hidden { opacity: 0; pointer-events: none; }
+        .name-card {
+            background: #0f1419;
+            border: 1px solid rgba(93, 224, 216, 0.2);
+            border-radius: 20px;
+            padding: 48px 40px;
+            width: 100%; max-width: 420px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+        }
+        .name-logo {
+            width: 64px; height: 64px; margin: 0 auto 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #5de0d8, #4facfe);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Playfair Display', serif;
+            font-size: 32px; font-weight: 700; color: #0a0a0a;
+        }
+        .name-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 26px; color: #fff; margin-bottom: 8px;
+        }
+        .name-sub {
+            color: rgba(255,255,255,0.55); font-size: 14px; margin-bottom: 28px;
+        }
+        .name-input {
+            width: 100%; padding: 14px 16px;
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 12px;
+            background: rgba(255,255,255,0.04);
+            color: #fff; font-size: 15px; font-family: inherit;
+            transition: border 0.2s, box-shadow 0.2s;
+            text-align: center;
+        }
+        .name-input::placeholder { color: rgba(255,255,255,0.3); }
+        .name-input:focus {
+            outline: none; border-color: #5de0d8;
+            box-shadow: 0 0 0 3px rgba(93,224,216,0.15);
+        }
+        .name-input.error {
+            border-color: #ff6b6b;
+            box-shadow: 0 0 0 3px rgba(255,107,107,0.15);
+        }
+        .name-msg {
+            color: #ff6b6b; font-size: 13px; min-height: 18px; margin-top: 10px;
+        }
+        .name-btn {
+            width: 100%; padding: 14px;
+            margin-top: 16px;
+            background: linear-gradient(135deg, #5de0d8, #4facfe);
+            color: #0a0a0a; border: none; border-radius: 12px;
+            font-size: 15px; font-weight: 700; cursor: pointer;
+            font-family: inherit;
+            transition: transform 0.15s, box-shadow 0.2s;
+        }
+        .name-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px rgba(93,224,216,0.3);
+        }
         @media (max-width: 768px) {
             .admin-card { padding: 24px; }
             .admin-stats { grid-template-columns: 1fr; }
@@ -213,7 +282,7 @@
                     <div class="admin-table-wrap">
                         <table class="admin-table">
                             <thead><tr>
-                                <th>When</th><th>Location</th><th>Device</th>
+                                <th>Name</th><th>When</th><th>Location</th><th>Device</th>
                                 <th>Browser</th><th>Referrer</th><th>Time on site</th>
                             </tr></thead>
                             <tbody id="admin-tbody"></tbody>
@@ -227,6 +296,23 @@
     const wrapper = document.createElement('div');
     wrapper.innerHTML = panelHTML;
     document.body.appendChild(wrapper.firstElementChild);
+
+    /* ───────── INJECT NAME GATE ───────── */
+    const gateHTML = `
+        <div class="name-gate" id="name-gate">
+            <div class="name-card">
+                <div class="name-logo">K</div>
+                <h2 class="name-title">Welcome</h2>
+                <p class="name-sub">Please enter your full name to continue</p>
+                <input type="text" id="name-input" class="name-input" placeholder="First and last name" autocomplete="name">
+                <div class="name-msg" id="name-msg"></div>
+                <button class="name-btn" id="name-btn">Enter</button>
+            </div>
+        </div>
+    `;
+    const gateWrapper = document.createElement('div');
+    gateWrapper.innerHTML = gateHTML;
+    document.body.appendChild(gateWrapper.firstElementChild);
 
     /* ───────── VISITOR TRACKING ───────── */
     function detectBrowser(ua) {
@@ -263,6 +349,7 @@
     const visit = {
         id: 'visit_' + visitStart.toString(36) + Math.random().toString(36).slice(2, 6),
         visitorId,
+        name: localStorage.getItem('kj_user_name') || '',
         timestamp: new Date().toISOString(),
         browser: detectBrowser(ua),
         os: detectOS(ua),
@@ -336,23 +423,73 @@
         await jsonbinWrite(remote);
     }
 
-    /* ───────── KICK OFF VISIT RECORDING ───────── */
-    fetch('https://ipapi.co/json/').then(r => r.json()).then(geo => {
-        if (geo && geo.country_name) {
-            visit.country = geo.country_name;
-            visit.city = geo.city || '?';
-            visit.region = geo.region || '';
-            visit.ip = geo.ip || '';
-            const all = loadLocalVisits();
-            const i = all.findIndex(v => v.id === visit.id);
-            if (i >= 0) { all[i] = visit; saveLocalVisits(all); }
+    /* ───────── KICK OFF VISIT RECORDING (after name is known) ───────── */
+    function startVisitRecording() {
+        fetch('https://ipapi.co/json/').then(r => r.json()).then(geo => {
+            if (geo && geo.country_name) {
+                visit.country = geo.country_name;
+                visit.city = geo.city || '?';
+                visit.region = geo.region || '';
+                visit.ip = geo.ip || '';
+                const all = loadLocalVisits();
+                const i = all.findIndex(v => v.id === visit.id);
+                if (i >= 0) { all[i] = visit; saveLocalVisits(all); }
+            }
+            sendToTracker({ event: 'visit_started', ...visit });
+            jsonbinUpsertVisit(visit);
+        }).catch(() => {
+            sendToTracker({ event: 'visit_started', ...visit });
+            jsonbinUpsertVisit(visit);
+        });
+    }
+
+    /* ───────── NAME GATE LOGIC ───────── */
+    const nameGate = document.getElementById('name-gate');
+    const nameInput = document.getElementById('name-input');
+    const nameMsg = document.getElementById('name-msg');
+    const nameBtn = document.getElementById('name-btn');
+
+    function submitName() {
+        const val = nameInput.value.trim().replace(/\s+/g, ' ');
+        // Require a full name: at least 2 words, each 2+ letters
+        const parts = val.split(' ').filter(Boolean);
+        if (parts.length < 2 || parts.some(p => p.replace(/[^A-Za-z'-]/g, '').length < 2)) {
+            nameInput.classList.add('error');
+            nameMsg.textContent = 'Please enter your full name (first and last).';
+            return;
         }
-        sendToTracker({ event: 'visit_started', ...visit });
-        jsonbinUpsertVisit(visit);
-    }).catch(() => {
-        sendToTracker({ event: 'visit_started', ...visit });
-        jsonbinUpsertVisit(visit);
+        const fullName = parts.map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
+        localStorage.setItem('kj_user_name', fullName);
+        visit.name = fullName;
+        // update local record
+        const all = loadLocalVisits();
+        const i = all.findIndex(v => v.id === visit.id);
+        if (i >= 0) { all[i] = visit; saveLocalVisits(all); }
+        // dismiss gate + start recording
+        nameGate.classList.add('hidden');
+        document.body.style.overflow = '';
+        setTimeout(() => { nameGate.style.display = 'none'; }, 400);
+        startVisitRecording();
+    }
+
+    nameBtn.addEventListener('click', submitName);
+    nameInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') submitName();
+        if (nameInput.classList.contains('error')) {
+            nameInput.classList.remove('error');
+            nameMsg.textContent = '';
+        }
     });
+
+    if (visit.name) {
+        // Returning visitor — already gave their name, skip the gate
+        nameGate.style.display = 'none';
+        startVisitRecording();
+    } else {
+        // New visitor — block the page until they enter their name
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => nameInput.focus(), 100);
+    }
 
     /* ───────── DURATION TRACKING ───────── */
     let totalActiveMs = 0;
