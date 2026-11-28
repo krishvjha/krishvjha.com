@@ -388,7 +388,8 @@
         }
 
         function render() {
-            var sorted = FILMS.slice().sort(function (a, b) { return a[order] - b[order]; });
+            var key = order === 'release' ? 'rel' : 'story';
+            var sorted = FILMS.slice().sort(function (a, b) { return a[key] - b[key]; });
             var html = '';
             var shown = 0;
             sorted.forEach(function (f) {
@@ -396,12 +397,13 @@
                 if (filter === 'seen' && !isSeen) return;
                 if (filter === 'pending' && isSeen) return;
                 shown++;
+                var setText = /^Before/.test(f.set) ? 'Set just ' + f.set.toLowerCase().replace('doomsday', 'Doomsday') : 'Set in ' + f.set;
                 var where = order === 'story'
-                    ? '<span>Set in ' + f.set + '</span><span>Released ' + f.y + '</span>'
-                    : '<span>Released ' + f.y + '</span><span>Set in ' + f.set + '</span>';
+                    ? '<span>' + setText + '</span><span>Released ' + f.y + '</span>'
+                    : '<span>Released ' + f.y + '</span><span>' + setText + '</span>';
                 html +=
                     '<li class="film' + (isSeen ? ' seen' : '') + '" data-id="' + f.id + '" tabindex="0" role="checkbox" aria-checked="' + isSeen + '">' +
-                        '<div class="idx">' + f[order] + '</div>' +
+                        '<div class="idx">' + f[key] + '</div>' +
                         '<div>' +
                             '<div class="title">' + f.t + '</div>' +
                             '<div class="meta">' + where + '<span>' + fmtMin(f.min) + '</span><span>Phase ' + f.ph + '</span></div>' +
