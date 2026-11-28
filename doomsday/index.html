@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Countdown to Doomsday — Krishv Jha</title>
+    <meta name="description" content="Countdown to Avengers: Doomsday, plus every MCU movie that leads there in story order. Tick off what you've seen.">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="icon" type="image/png" href="../favicon.png">
+    <script src="../tracker.js" defer></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Playfair+Display:wght@400;600;700&display=swap');
+
+        :root {
+            --bg: #0a0a0a;
+            --panel: #121412;
+            --line: rgba(255, 255, 255, 0.08);
+            --text: #ffffff;
+            --muted: rgba(255, 255, 255, 0.55);
+            --doom: #4ade80;
+            --doom-dim: rgba(74, 222, 128, 0.14);
+            --iron: #9aa3a0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            background:
+                radial-gradient(ellipse 80% 50% at 50% -10%, rgba(74, 222, 128, 0.12), transparent 70%),
+                var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        nav {
+            position: sticky; top: 0; z-index: 50;
+            padding: 20px 48px;
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(10, 10, 10, 0.65);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .logo {
+            font-weight: 700; font-size: 14px; letter-spacing: 6px;
+            text-transform: uppercase; color: var(--text); text-decoration: none;
+        }
+        .back {
+            font-size: 13px; color: var(--muted); text-decoration: none;
+            letter-spacing: 1px; transition: color .2s;
+        }
+        .back:hover { color: var(--text); }
+
+        main { max-width: 960px; margin: 0 auto; padding: 0 24px 96px; }
+
+        /* Hero */
+        .hero { text-align: center; padding: 88px 0 56px; }
+        .eyebrow {
+            font-size: 12px; letter-spacing: 6px; text-transform: uppercase;
+            color: var(--doom); margin-bottom: 20px;
+        }
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(44px, 8vw, 96px);
+            font-weight: 700; line-height: 1.02; letter-spacing: -1px;
+        }
+        .sub { margin-top: 18px; color: var(--muted); font-size: 16px; }
+
+        .countdown {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 14px; max-width: 640px; margin: 48px auto 0;
+        }
+        .unit {
+            background: var(--panel); border: 1px solid var(--line);
+            border-radius: 16px; padding: 22px 8px 16px;
+        }
+        .num {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(36px, 7vw, 64px); font-weight: 700;
+            font-variant-numeric: tabular-nums; line-height: 1;
+        }
+        .unit:first-child .num { color: var(--doom); }
+        .label {
+            margin-top: 10px; font-size: 11px; letter-spacing: 3px;
+            text-transform: uppercase; color: var(--muted);
+        }
+        .arrived {
+            display: none; margin-top: 40px;
+            font-family: 'Playfair Display', serif; font-size: 32px; color: var(--doom);
+        }
+
+        /* Stats */
+        .stats {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+            margin-bottom: 18px;
+        }
+        .stat {
+            background: var(--panel); border: 1px solid var(--line);
+            border-radius: 16px; padding: 20px 22px;
+        }
+        .stat-value { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .stat-label { margin-top: 6px; font-size: 13px; color: var(--muted); line-height: 1.4; }
+
+        .bar {
+            height: 8px; border-radius: 99px; background: rgba(255,255,255,0.06);
+            overflow: hidden; margin-bottom: 40px;
+        }
+        .bar-fill {
+            height: 100%; width: 0; background: var(--doom);
+            border-radius: 99px; transition: width .5s ease;
+        }
+
+        /* Controls */
+        .section-head {
+            display: flex; justify-content: space-between; align-items: end;
+            gap: 16px; flex-wrap: wrap; margin-bottom: 20px;
+        }
+        h2 { font-family: 'Playfair Display', serif; font-size: 34px; font-weight: 600; }
+        .hint { color: var(--muted); font-size: 14px; margin-top: 6px; }
+
+        .controls { display: flex; gap: 10px; flex-wrap: wrap; }
+        .seg {
+            display: inline-flex; background: var(--panel);
+            border: 1px solid var(--line); border-radius: 99px; padding: 4px;
+        }
+        .seg button {
+            background: none; border: 0; color: var(--muted);
+            font: 600 13px 'Inter', sans-serif; padding: 8px 14px;
+            border-radius: 99px; cursor: pointer; transition: all .2s;
+        }
+        .seg button.on { background: var(--text); color: var(--bg); }
+        .seg button:not(.on):hover { color: var(--text); }
+
+        /* List */
+        ol.films { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+        .film {
+            display: grid; grid-template-columns: 44px 1fr auto;
+            align-items: center; gap: 16px;
+            background: var(--panel); border: 1px solid var(--line);
+            border-radius: 14px; padding: 16px 18px;
+            cursor: pointer; user-select: none;
+            transition: border-color .2s, background .2s, transform .15s;
+        }
+        .film:hover { border-color: rgba(255,255,255,0.18); }
+        .film:active { transform: scale(0.995); }
+        .film:focus-visible { outline: 2px solid var(--doom); outline-offset: 2px; }
+        .idx {
+            font-family: 'Playfair Display', serif; font-size: 22px;
+            color: var(--iron); text-align: center; font-variant-numeric: tabular-nums;
+        }
+        .title { font-weight: 600; font-size: 16px; line-height: 1.3; }
+        .meta { margin-top: 4px; font-size: 13px; color: var(--muted); }
+        .meta { display: flex; flex-wrap: wrap; row-gap: 2px; }
+        .meta span { white-space: nowrap; }
+        .film > div:nth-child(2) { min-width: 0; }
+        .meta span + span::before { content: "·"; margin: 0 8px; opacity: .5; }
+
+        .check {
+            width: 30px; height: 30px; border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.2);
+            display: grid; place-items: center; transition: all .2s; flex-shrink: 0;
+        }
+        .check svg { width: 15px; height: 15px; opacity: 0; transition: opacity .2s; }
+
+        .film.seen { background: var(--doom-dim); border-color: rgba(74,222,128,0.35); }
+        .film.seen .check { background: var(--doom); border-color: var(--doom); }
+        .film.seen .check svg { opacity: 1; }
+        .film.seen .idx { color: var(--doom); }
+
+        .finale {
+            margin-top: 10px; border-radius: 14px; padding: 24px 22px;
+            border: 1px solid rgba(74,222,128,0.5);
+            background: linear-gradient(135deg, rgba(74,222,128,0.18), rgba(74,222,128,0.03));
+            display: flex; justify-content: space-between; align-items: center; gap: 16px;
+        }
+        .finale .title { font-family: 'Playfair Display', serif; font-size: 24px; }
+        .finale .tag {
+            font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+            color: var(--doom); white-space: nowrap;
+        }
+
+        .empty { color: var(--muted); text-align: center; padding: 40px 0; display: none; }
+
+        .footer-row {
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 16px; flex-wrap: wrap; margin-top: 32px;
+            font-size: 13px; color: var(--muted);
+        }
+        .reset {
+            background: none; border: 1px solid var(--line); color: var(--muted);
+            font: 600 12px 'Inter', sans-serif; padding: 9px 16px;
+            border-radius: 99px; cursor: pointer; transition: all .2s;
+        }
+        .reset:hover { color: var(--text); border-color: rgba(255,255,255,0.3); }
+        .reset.armed { color: #f87171; border-color: #f87171; }
+
+        @media (max-width: 640px) {
+            nav { padding: 16px 20px; }
+            .hero { padding: 56px 0 40px; }
+            .countdown { gap: 8px; }
+            .unit { padding: 16px 4px 12px; border-radius: 12px; }
+            .label { letter-spacing: 1.5px; font-size: 10px; }
+            .stats { gap: 8px; }
+            .stat { padding: 14px 12px; border-radius: 12px; }
+            .stat-value { font-size: 20px; }
+            .stat-label { font-size: 11px; }
+            .film { grid-template-columns: 32px 1fr auto; gap: 12px; padding: 14px; }
+            .finale { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <a class="logo" href="../">Krishv Jha</a>
+        <a class="back" href="../">&larr; Home</a>
+    </nav>
+
+    <main>
+        <section class="hero">
+            <div class="eyebrow">Avengers: Doomsday</div>
+            <h1>Doomsday is coming.</h1>
+            <p class="sub">In theaters December 18, 2026</p>
+
+            <div class="countdown" id="countdown">
+                <div class="unit"><div class="num" id="d">--</div><div class="label">Days</div></div>
+                <div class="unit"><div class="num" id="h">--</div><div class="label">Hours</div></div>
+                <div class="unit"><div class="num" id="m">--</div><div class="label">Minutes</div></div>
+                <div class="unit"><div class="num" id="s">--</div><div class="label">Seconds</div></div>
+            </div>
+            <div class="arrived" id="arrived">Doomsday is here. Go watch it.</div>
+        </section>
+
+        <section>
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value" id="statSeen">0 / 0</div>
+                    <div class="stat-label">movies watched</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="statHours">0h</div>
+                    <div class="stat-label">of movies still to watch</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="statPace">—</div>
+                    <div class="stat-label" id="statPaceLabel">movies a day to finish in time</div>
+                </div>
+            </div>
+            <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+
+            <div class="section-head">
+                <div>
+                    <h2>The road to Doomsday</h2>
+                    <p class="hint">Tap a movie to mark it as seen.</p>
+                </div>
+                <div class="controls">
+                    <div class="seg" id="orderSeg">
+                        <button data-order="story" class="on">Story order</button>
+                        <button data-order="release">Release order</button>
+                    </div>
+                    <div class="seg" id="filterSeg">
+                        <button data-filter="all" class="on">All</button>
+                        <button data-filter="pending">Pending</button>
+                        <button data-filter="seen">Seen</button>
+                    </div>
+                </div>
+            </div>
+
+            <ol class="films" id="films"></ol>
+            <p class="empty" id="empty"></p>
+
+            <div class="finale">
+                <div>
+                    <div class="title">Avengers: Doomsday</div>
+                    <div class="meta"><span>Phase 6</span><span>December 18, 2026</span></div>
+                </div>
+                <div class="tag">The destination</div>
+            </div>
+
+            <div class="footer-row">
+                <span>Your progress is saved in this browser.</span>
+                <button class="reset" id="reset">Reset progress</button>
+            </div>
+        </section>
+    </main>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // Doomsday release: Dec 18, 2026, midnight in the visitor's own time zone.
+        var DOOMSDAY = new Date(2026, 11, 18, 0, 0, 0);
+        var STORAGE_KEY = 'doomsday-seen-v1';
+
+        // story = position in the MCU timeline, rel = position in release order
+        var FILMS = [
+            { id: 'cap1',      t: 'Captain America: The First Avenger', y: 2011, set: '1943–1945',    min: 124, ph: 1, story: 1,  rel: 5  },
+            { id: 'capmarvel', t: 'Captain Marvel',                     y: 2019, set: '1995',         min: 123, ph: 3, story: 2,  rel: 21 },
+            { id: 'im1',       t: 'Iron Man',                           y: 2008, set: '2010',         min: 126, ph: 1, story: 3,  rel: 1  },
+            { id: 'im2',       t: 'Iron Man 2',                         y: 2010, set: '2011',         min: 124, ph: 1, story: 4,  rel: 3  },
+            { id: 'hulk',      t: 'The Incredible Hulk',                y: 2008, set: '2011',         min: 112, ph: 1, story: 5,  rel: 2  },
+            { id: 'thor1',     t: 'Thor',                               y: 2011, set: '2011',         min: 115, ph: 1, story: 6,  rel: 4  },
+            { id: 'avengers',  t: 'The Avengers',                       y: 2012, set: '2012',         min: 143, ph: 1, story: 7,  rel: 6  },
+            { id: 'im3',       t: 'Iron Man 3',                         y: 2013, set: '2012',         min: 130, ph: 2, story: 8,  rel: 7  },
+            { id: 'thor2',     t: 'Thor: The Dark World',               y: 2013, set: '2013',         min: 112, ph: 2, story: 9,  rel: 8  },
+            { id: 'cap2',      t: 'Captain America: The Winter Soldier', y: 2014, set: '2014',        min: 136, ph: 2, story: 10, rel: 9  },
+            { id: 'gotg1',     t: 'Guardians of the Galaxy',            y: 2014, set: '2014',         min: 121, ph: 2, story: 11, rel: 10 },
+            { id: 'gotg2',     t: 'Guardians of the Galaxy Vol. 2',     y: 2017, set: '2014',         min: 136, ph: 3, story: 12, rel: 15 },
+            { id: 'aou',       t: 'Avengers: Age of Ultron',            y: 2015, set: '2015',         min: 141, ph: 2, story: 13, rel: 11 },
+            { id: 'antman1',   t: 'Ant-Man',                            y: 2015, set: '2015',         min: 117, ph: 2, story: 14, rel: 12 },
+            { id: 'civilwar',  t: 'Captain America: Civil War',         y: 2016, set: '2016',         min: 147, ph: 3, story: 15, rel: 13 },
+            { id: 'widow',     t: 'Black Widow',                        y: 2021, set: '2016',         min: 134, ph: 4, story: 16, rel: 24 },
+            { id: 'bp1',       t: 'Black Panther',                      y: 2018, set: '2016',         min: 134, ph: 3, story: 17, rel: 18 },
+            { id: 'spidey1',   t: 'Spider-Man: Homecoming',             y: 2017, set: '2016',         min: 133, ph: 3, story: 18, rel: 16 },
+            { id: 'strange1',  t: 'Doctor Strange',                     y: 2016, set: '2016–2017',    min: 115, ph: 3, story: 19, rel: 14 },
+            { id: 'thor3',     t: 'Thor: Ragnarok',                     y: 2017, set: '2017',         min: 130, ph: 3, story: 20, rel: 17 },
+            { id: 'antman2',   t: 'Ant-Man and the Wasp',               y: 2018, set: '2018',         min: 118, ph: 3, story: 21, rel: 20 },
+            { id: 'iw',        t: 'Avengers: Infinity War',             y: 2018, set: '2018',         min: 149, ph: 3, story: 22, rel: 19 },
+            { id: 'endgame',   t: 'Avengers: Endgame',                  y: 2019, set: '2018–2023',    min: 181, ph: 3, story: 23, rel: 22 },
+            { id: 'shangchi',  t: 'Shang-Chi and the Legend of the Ten Rings', y: 2021, set: '2024',  min: 132, ph: 4, story: 24, rel: 25 },
+            { id: 'spidey2',   t: 'Spider-Man: Far From Home',          y: 2019, set: '2024',         min: 129, ph: 3, story: 25, rel: 23 },
+            { id: 'eternals',  t: 'Eternals',                           y: 2021, set: '2024',         min: 156, ph: 4, story: 26, rel: 26 },
+            { id: 'spidey3',   t: 'Spider-Man: No Way Home',            y: 2021, set: '2024',         min: 148, ph: 4, story: 27, rel: 27 },
+            { id: 'strange2',  t: 'Doctor Strange in the Multiverse of Madness', y: 2022, set: '2024', min: 126, ph: 4, story: 28, rel: 28 },
+            { id: 'thor4',     t: 'Thor: Love and Thunder',             y: 2022, set: '2025',         min: 119, ph: 4, story: 29, rel: 29 },
+            { id: 'bp2',       t: 'Black Panther: Wakanda Forever',     y: 2022, set: '2025',         min: 161, ph: 4, story: 30, rel: 30 },
+            { id: 'antman3',   t: 'Ant-Man and the Wasp: Quantumania',  y: 2023, set: '2025',         min: 125, ph: 5, story: 31, rel: 31 },
+            { id: 'gotg3',     t: 'Guardians of the Galaxy Vol. 3',     y: 2023, set: '2025',         min: 150, ph: 5, story: 32, rel: 32 },
+            { id: 'marvels',   t: 'The Marvels',                        y: 2023, set: '2026',         min: 105, ph: 5, story: 33, rel: 33 },
+            { id: 'deadpool',  t: 'Deadpool & Wolverine',               y: 2024, set: 'Multiverse',   min: 128, ph: 5, story: 34, rel: 34 },
+            { id: 'cap4',      t: 'Captain America: Brave New World',   y: 2025, set: '2027',         min: 118, ph: 5, story: 35, rel: 35 },
+            { id: 'thunder',   t: 'Thunderbolts*',                      y: 2025, set: '2027',         min: 127, ph: 5, story: 36, rel: 36 },
+            { id: 'f4',        t: 'The Fantastic Four: First Steps',    y: 2025, set: 'Earth-828',    min: 115, ph: 6, story: 37, rel: 37 },
+            { id: 'spidey4',   t: 'Spider-Man: Brand New Day',          y: 2026, set: 'Before Doomsday', min: 144, ph: 6, story: 38, rel: 38 }
+        ];
+
+        /* ---------- storage (fails quietly if blocked) ---------- */
+        var seen = {};
+        try { seen = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) { seen = {}; }
+        function save() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(seen)); } catch (e) {}
+        }
+
+        var order = 'story';
+        var filter = 'all';
+        try {
+            order = localStorage.getItem(STORAGE_KEY + '-order') || 'story';
+        } catch (e) {}
+
+        /* ---------- countdown ---------- */
+        var el = {
+            d: document.getElementById('d'), h: document.getElementById('h'),
+            m: document.getElementById('m'), s: document.getElementById('s')
+        };
+        function pad(n) { return n < 10 ? '0' + n : String(n); }
+
+        function daysLeft() {
+            return Math.max(0, (DOOMSDAY - new Date()) / 86400000);
+        }
+
+        function tick() {
+            var diff = DOOMSDAY - new Date();
+            if (diff <= 0) {
+                document.getElementById('countdown').style.display = 'none';
+                document.getElementById('arrived').style.display = 'block';
+                return false;
+            }
+            var sec = Math.floor(diff / 1000);
+            el.d.textContent = Math.floor(sec / 86400);
+            el.h.textContent = pad(Math.floor(sec % 86400 / 3600));
+            el.m.textContent = pad(Math.floor(sec % 3600 / 60));
+            el.s.textContent = pad(sec % 60);
+            return true;
+        }
+        if (tick()) {
+            var timer = setInterval(function () {
+                if (!tick()) { clearInterval(timer); }
+            }, 1000);
+        }
+
+        /* ---------- list ---------- */
+        var list = document.getElementById('films');
+        var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#0a0a0a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+        function fmtMin(min) {
+            return Math.floor(min / 60) + 'h ' + pad(min % 60) + 'm';
+        }
+
+        function render() {
+            var sorted = FILMS.slice().sort(function (a, b) { return a[order] - b[order]; });
+            var html = '';
+            var shown = 0;
+            sorted.forEach(function (f) {
+                var isSeen = !!seen[f.id];
+                if (filter === 'seen' && !isSeen) return;
+                if (filter === 'pending' && isSeen) return;
+                shown++;
+                var where = order === 'story'
+                    ? '<span>Set in ' + f.set + '</span><span>Released ' + f.y + '</span>'
+                    : '<span>Released ' + f.y + '</span><span>Set in ' + f.set + '</span>';
+                html +=
+                    '<li class="film' + (isSeen ? ' seen' : '') + '" data-id="' + f.id + '" tabindex="0" role="checkbox" aria-checked="' + isSeen + '">' +
+                        '<div class="idx">' + f[order] + '</div>' +
+                        '<div>' +
+                            '<div class="title">' + f.t + '</div>' +
+                            '<div class="meta">' + where + '<span>' + fmtMin(f.min) + '</span><span>Phase ' + f.ph + '</span></div>' +
+                        '</div>' +
+                        '<div class="check">' + CHECK + '</div>' +
+                    '</li>';
+            });
+            list.innerHTML = html;
+
+            var empty = document.getElementById('empty');
+            if (shown === 0) {
+                empty.style.display = 'block';
+                empty.textContent = filter === 'seen'
+                    ? "Nothing marked as seen yet. Tap a movie to tick it off."
+                    : "You've seen them all. You're ready for Doomsday.";
+            } else {
+                empty.style.display = 'none';
+            }
+            updateStats();
+        }
+
+        function updateStats() {
+            var count = 0, minsLeft = 0, left = 0;
+            FILMS.forEach(function (f) {
+                if (seen[f.id]) { count++; } else { minsLeft += f.min; left++; }
+            });
+            document.getElementById('statSeen').textContent = count + ' / ' + FILMS.length;
+            document.getElementById('statHours').textContent = left ? Math.round(minsLeft / 60) + 'h' : '0h';
+            document.getElementById('barFill').style.width = (count / FILMS.length * 100) + '%';
+
+            var pace = document.getElementById('statPace');
+            var paceLabel = document.getElementById('statPaceLabel');
+            var days = daysLeft();
+            if (left === 0) {
+                pace.textContent = 'Ready';
+                paceLabel.textContent = 'every movie watched';
+            } else if (days <= 0) {
+                pace.textContent = left;
+                paceLabel.textContent = 'still to catch up on';
+            } else {
+                var perDay = left / days;
+                if (perDay >= 1) {
+                    pace.textContent = perDay.toFixed(1);
+                    paceLabel.textContent = 'movies a day to finish in time';
+                } else {
+                    pace.textContent = 'Every ' + Math.max(1, Math.floor(days / left)) + 'd';
+                    paceLabel.textContent = 'one movie, to finish in time';
+                }
+            }
+        }
+
+        function toggle(id) {
+            if (seen[id]) { delete seen[id]; } else { seen[id] = Date.now(); }
+            save();
+            render();
+            var again = list.querySelector('[data-id="' + id + '"]');
+            if (again) { again.focus({ preventScroll: true }); }
+        }
+
+        list.addEventListener('click', function (e) {
+            var li = e.target.closest('.film');
+            if (li) toggle(li.dataset.id);
+        });
+        list.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            var li = e.target.closest('.film');
+            if (li) { e.preventDefault(); toggle(li.dataset.id); }
+        });
+
+        /* ---------- controls ---------- */
+        function wireSeg(segId, attr, onPick) {
+            var seg = document.getElementById(segId);
+            seg.addEventListener('click', function (e) {
+                var btn = e.target.closest('button');
+                if (!btn) return;
+                seg.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === btn); });
+                onPick(btn.getAttribute(attr));
+            });
+            return seg;
+        }
+
+        var orderSeg = wireSeg('orderSeg', 'data-order', function (v) {
+            order = v;
+            try { localStorage.setItem(STORAGE_KEY + '-order', v); } catch (e) {}
+            render();
+        });
+        orderSeg.querySelectorAll('button').forEach(function (b) {
+            b.classList.toggle('on', b.getAttribute('data-order') === order);
+        });
+
+        wireSeg('filterSeg', 'data-filter', function (v) { filter = v; render(); });
+
+        // Two-tap reset (no browser confirm dialog)
+        var resetBtn = document.getElementById('reset');
+        var armTimer = null;
+        resetBtn.addEventListener('click', function () {
+            if (resetBtn.classList.contains('armed')) {
+                seen = {}; save(); render();
+                resetBtn.classList.remove('armed');
+                resetBtn.textContent = 'Reset progress';
+                clearTimeout(armTimer);
+                return;
+            }
+            resetBtn.classList.add('armed');
+            resetBtn.textContent = 'Tap again to clear';
+            armTimer = setTimeout(function () {
+                resetBtn.classList.remove('armed');
+                resetBtn.textContent = 'Reset progress';
+            }, 3000);
+        });
+
+        render();
+    })();
+    </script>
+</body>
+</html>
