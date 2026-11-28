@@ -13,7 +13,7 @@
 
         :root {
             --bg: #0a0a0a;
-            --panel: #121412;
+            --panel: rgba(16, 19, 17, 0.82);
             --line: rgba(255, 255, 255, 0.08);
             --text: #ffffff;
             --muted: rgba(255, 255, 255, 0.55);
@@ -34,6 +34,45 @@
             min-height: 100vh;
             overflow-x: hidden;
         }
+
+        /* ---------- Wallpaper ---------- */
+        .wall { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+        .wall-plates {
+            position: absolute; inset: 0; opacity: .55;
+            background-image:
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='120'%3E%3Crect x='1' y='1' width='158' height='118' rx='3' fill='none' stroke='%23ffffff' stroke-opacity='.035'/%3E%3Cg fill='%23ffffff' fill-opacity='.07'%3E%3Ccircle cx='10' cy='10' r='1.6'/%3E%3Ccircle cx='150' cy='10' r='1.6'/%3E%3Ccircle cx='10' cy='110' r='1.6'/%3E%3Ccircle cx='150' cy='110' r='1.6'/%3E%3C/g%3E%3C/svg%3E"),
+                linear-gradient(180deg, rgba(10,10,10,0) 0%, rgba(10,10,10,.9) 85%);
+            background-size: 160px 120px, 100% 100%;
+            -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 20%, #000 30%, transparent 80%);
+                    mask-image: radial-gradient(ellipse 90% 70% at 50% 20%, #000 30%, transparent 80%);
+        }
+        .wall-glow {
+            position: absolute; inset: -20%;
+            background:
+                radial-gradient(ellipse 45% 35% at 50% 22%, rgba(74,222,128,.22), transparent 70%),
+                radial-gradient(ellipse 30% 40% at 12% 85%, rgba(34,197,94,.10), transparent 70%),
+                radial-gradient(ellipse 30% 40% at 90% 70%, rgba(22,163,74,.10), transparent 70%);
+            animation: breathe 9s ease-in-out infinite;
+        }
+        @keyframes breathe { 0%,100% { opacity: .75; } 50% { opacity: 1; } }
+        .wall-sigil {
+            position: absolute; left: 50%; top: 22vh;
+            width: min(1100px, 150vw); aspect-ratio: 1;
+            transform: translate(-50%, -50%);
+            opacity: .55;
+        }
+        .wall-sigil svg { width: 100%; height: 100%; animation: spin 240s linear infinite; }
+        .wall-sigil .rev { animation: spin 160s linear infinite reverse; transform-origin: 50% 50%; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #embers { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .wall-vignette {
+            position: absolute; inset: 0;
+            background: radial-gradient(ellipse 120% 90% at 50% 30%, transparent 40%, rgba(0,0,0,.75) 100%);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .wall-glow, .wall-sigil svg, .wall-sigil .rev { animation: none; }
+        }
+        nav, main { position: relative; z-index: 1; }
 
         nav {
             position: sticky; top: 0; z-index: 50;
@@ -212,6 +251,28 @@
     </style>
 </head>
 <body>
+    <div class="wall" aria-hidden="true">
+        <div class="wall-glow"></div>
+        <div class="wall-plates"></div>
+        <div class="wall-sigil">
+            <svg viewBox="0 0 1000 1000" fill="none" stroke="#4ade80" stroke-linecap="round">
+                <circle cx="500" cy="500" r="470" stroke-opacity=".10" stroke-width="1"/>
+                <circle cx="500" cy="500" r="452" stroke-opacity=".18" stroke-width="2" stroke-dasharray="2 14"/>
+                <circle cx="500" cy="500" r="400" stroke-opacity=".08" stroke-width="1"/>
+                <g id="ticks" stroke-opacity=".16" stroke-width="2"></g>
+                <g class="rev">
+                    <circle cx="500" cy="500" r="330" stroke-opacity=".12" stroke-width="1.5"/>
+                    <polygon points="500,170 786,665 214,665" stroke-opacity=".10" stroke-width="1.5"/>
+                    <polygon points="500,830 214,335 786,335" stroke-opacity=".10" stroke-width="1.5"/>
+                    <circle cx="500" cy="500" r="190" stroke-opacity=".14" stroke-width="1" stroke-dasharray="40 10 4 10"/>
+                </g>
+                <circle cx="500" cy="500" r="120" stroke-opacity=".10" stroke-width="1"/>
+            </svg>
+        </div>
+        <canvas id="embers"></canvas>
+        <div class="wall-vignette"></div>
+    </div>
+
     <nav>
         <a class="logo" href="../">Krishv Jha</a>
         <a class="back" href="../">&larr; Home</a>
@@ -516,6 +577,64 @@
         });
 
         render();
+
+        /* ---------- wallpaper: sigil ticks + rising embers ---------- */
+        var ticks = document.getElementById('ticks');
+        var tickHtml = '';
+        for (var i = 0; i < 72; i++) {
+            var a = i / 72 * Math.PI * 2;
+            var r1 = 418, r2 = i % 6 === 0 ? 444 : 430;
+            tickHtml += '<line x1="' + (500 + Math.cos(a) * r1).toFixed(1) + '" y1="' + (500 + Math.sin(a) * r1).toFixed(1) +
+                        '" x2="' + (500 + Math.cos(a) * r2).toFixed(1) + '" y2="' + (500 + Math.sin(a) * r2).toFixed(1) + '"/>';
+        }
+        ticks.innerHTML = tickHtml;
+
+        var canvas = document.getElementById('embers');
+        var ctx = canvas.getContext('2d');
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var W = 0, H = 0, sparks = [];
+
+        function size() {
+            W = window.innerWidth; H = window.innerHeight;
+            canvas.width = W * dpr; canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        function spawn(anywhere) {
+            return {
+                x: Math.random() * W,
+                y: anywhere ? Math.random() * H : H + 10,
+                r: 0.6 + Math.random() * 1.8,
+                vy: 0.15 + Math.random() * 0.55,
+                drift: Math.random() * Math.PI * 2,
+                life: 0.25 + Math.random() * 0.6
+            };
+        }
+        size();
+        var count = Math.round(Math.min(70, W * H / 18000));
+        for (var k = 0; k < count; k++) sparks.push(spawn(true));
+        window.addEventListener('resize', size);
+
+        function draw() {
+            ctx.clearRect(0, 0, W, H);
+            for (var j = 0; j < sparks.length; j++) {
+                var p = sparks[j];
+                if (!reduce) {
+                    p.y -= p.vy;
+                    p.drift += 0.01;
+                    p.x += Math.sin(p.drift) * 0.25;
+                    if (p.y < -10) sparks[j] = p = spawn(false);
+                }
+                var fade = Math.min(1, p.y / H + 0.15) * p.life;
+                var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
+                g.addColorStop(0, 'rgba(134,239,172,' + fade + ')');
+                g.addColorStop(1, 'rgba(74,222,128,0)');
+                ctx.fillStyle = g;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 4, 0, Math.PI * 2); ctx.fill();
+            }
+            if (!reduce) requestAnimationFrame(draw);
+        }
+        draw();
     })();
     </script>
 </body>
